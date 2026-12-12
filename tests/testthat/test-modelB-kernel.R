@@ -194,7 +194,27 @@ test_that("limits of the families", {
 test_that("stable forms against 1300-digit values (arguments down to 1e-40)", {
   # Reference: tests/testthat/fixtures/modelB_kernel_mp.csv, written by
   # inst/validation/mp_kernel_reference.py (textbook formulas, mpmath).
-  ref <- utils::read.csv(test_path("fixtures", "modelB_kernel_mp.csv"))
+  # The values are read as text and converted as mantissa times a power of
+  # ten. R's own conversion of the whole string scales the 20-digit integer
+  # mantissa by 10^(e - 19), which is subnormal for e below -289 where long
+  # double is double (arm64): it reads -8.4308949234692080583e-300 with a
+  # relative error of 1.1e-5 there. Here both factors are normal numbers.
+  ref <- utils::read.csv(test_path("fixtures", "modelB_kernel_mp.csv"),
+                         colClasses = c("character", "numeric", "integer", "integer",
+                                        rep("character", 4)))
+  mp_num <- function(s) {
+    e <- as.numeric(ifelse(grepl("e", s, fixed = TRUE), sub("^.*e", "", s), "0"))
+    h <- trunc(e / 2)
+    as.numeric(sub("e.*$", "", s)) * 10^h * 10^(e - h)
+  }
+  for (q in c("C", "lh", "lhc", "logc")) {
+    x <- mp_num(ref[[q]])
+    # a check of the conversion: the values of R's own conversion where its
+    # scaling stays in the normal range
+    big <- abs(x) > 1e-280
+    expect_lt(max(abs(x[big] / as.numeric(ref[[q]][big]) - 1)), 1e-13)
+    ref[[q]] <- x
+  }
   d <- c(1e-40, 1e-20, 1e-8, 1e-3)
   lu <- c(log(c(d, 0.3, 0.5)), log1p(-rev(d)))
   ls <- c(log1p(-c(d, 0.3, 0.5)), log(rev(d)))

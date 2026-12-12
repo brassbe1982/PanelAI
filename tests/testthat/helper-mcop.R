@@ -50,3 +50,10 @@ uni_model <- function(d, k, margin, ...) {
 }
 
 maxabs <- function(a, b) max(abs(as.numeric(a) - as.numeric(b)))
+
+# Largest difference relative to max(1, |b|).
+maxrel <- function(a, b) {
+  a <- as.numeric(a)
+  b <- as.numeric(b)
+  max(abs(a - b) / pmax(1, abs(b)))
+}

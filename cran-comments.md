@@ -23,7 +23,7 @@ for one endogenous regressor (Model D).
   CRAN mode (`NOT_CRAN` unset), 49 test files, 5,841 expectations,
   0 failures, 0 errors, 222 skipped.
 * GitHub Actions (Windows, macOS and Ubuntu with R release, devel and
-  oldrel-1): [not run yet: the repository is not published].
+  oldrel-1): [to be filled in when the final run has passed].
 * win-builder, R-devel and R-release: [not run yet].
 * macOS builder: [not run yet].
 
@@ -48,12 +48,7 @@ Words in DESCRIPTION that a spell checker may flag are proper names
 the field (copula, probit, Tobit).
 
 The URL and BugReports fields point to
-<https://github.com/brassbe1982/PanelAI>. [The repository is not public yet.
-It is published before this submission, and only after the first companion
-paper has been submitted to its journal (the maintainer's order of
-publication). Until then the two fields
-give a 404 in the incoming check. Delete this bracket once the repository is
-public.]
+<https://github.com/brassbe1982/PanelAI>.
 
 ## Timing
 
@@ -63,6 +58,17 @@ seconds, examples with `--run-donttest` 24 seconds, tests 44 seconds. Forty-eigh
 that take more than one second each call `testthat::skip_on_cran()`, and so
 does one block that fits small models on two threads; they run when
 `NOT_CRAN` is `"true"` and pass.
+
+Four tests were made independent of the platform's floating point after
+the first GitHub Actions run (macOS arm64, Ubuntu); the package code did not
+change. The compiled copula kernel is compared with the R reference
+relative to max(1, |value|) instead of absolutely, with the same
+tolerances. The 1300-digit reference values are read as mantissa times a
+power of ten, because R's own conversion loses five digits below 1e-289
+where long double is double. The compiled and R small-rectangle
+probabilities are compared at the same normal scores of the cell limits.
+A test data set gets its 0/1 regressor from a fixed count of ones instead
+of a search whose length depended on the platform.
 
 ## Other
 

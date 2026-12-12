@@ -86,5 +86,5 @@ time variables).
   The help pages `?panel_mcopula`, `?panel_dyncop` and `?panel_cfcop`
   describe these rules.
 * The record of the development versions (0.0.0.9000 to 0.0.0.9011) is kept
-  in the source repository, in the top-level file `NEWS-dev.md`. It is not part of
-  the CRAN package.
+  by the maintainer, in the file `NEWS-dev.md`. It is not part of the CRAN
+  package.

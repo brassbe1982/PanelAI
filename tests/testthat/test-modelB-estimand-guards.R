@@ -41,13 +41,19 @@ test_that("APE and joint_prob standard errors do not depend on regressor units",
 
 ape_factor_data <- function() {
   d <- sim_panel(c("gaussian", "probit"), "gaussian", N = 80, T = 3, seed = 21)
-  i <- 0
-  repeat {
-    s <- sd(d$x2)
-    if ((1 / s) * s != 1) break
-    i <- i + 1
-    d$x2[i] <- 1 - d$x2[i]
-  }
+  # x2 is 0/1. Its internal scale s = sd(x2) must not give (1 / s) * s == 1,
+  # so that the scaled column times s is not exactly 0/1. With 240 rows and
+  # 135 ones (mean 9/16) every sum in var() is exact, so s = sqrt(S / 239) is
+  # the same number on every platform, and (1 / s) * s != 1. For other counts
+  # the last bit of s depends on the platform (sums in long double, which is
+  # double on arm64), so the count is set, not searched for: the first zeros
+  # (or ones) are flipped until x2 has 135 ones.
+  stopifnot(nrow(d) == 240L, all(d$x2 %in% c(0, 1)))
+  k <- 135L - sum(d$x2)
+  if (k > 0) d$x2[which(d$x2 == 0)[seq_len(k)]] <- 1
+  if (k < 0) d$x2[which(d$x2 == 1)[seq_len(-k)]] <- 0
+  s <- sd(d$x2)
+  stopifnot(sum(d$x2) == 135, (1 / s) * s != 1)
   set.seed(9)
   d$f3 <- factor(sample(c("a", "b", "c"), nrow(d), TRUE))
   d

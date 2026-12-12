@@ -30,14 +30,18 @@ test_that("C++ kernel values equal the R kernel (families, rotations, tails, bou
     a2 <- .mcop_ua(log(v), log1p(-v))
     M <- .mcop_kernel_values_cpp(cp, a1, a2)
     lab <- paste(g$family[r], g$par[r], g$rotation[r])
+    # log h and log c relative to max(1, |value|): the compiled code has its
+    # own exp, log and pnorm, and a value such as log h = -430 differs by a
+    # few units in its last place (1e-13 absolute) with another C library or
+    # with fused multiply-adds.
     if (g$family[r] != "t") expect_lt(maxabs(M[, "C"], .mcop_C(cp, a1, a2)), 1e-14, label = lab)
     h <- .mcop_h12(cp, a1, a2)
-    expect_lt(maxabs(M[, "lh12"], h$lu), 1e-13, label = lab)
-    expect_lt(maxabs(M[, "lhc12"], h$ls), 1e-13, label = lab)
+    expect_lt(maxrel(M[, "lh12"], h$lu), 1e-13, label = lab)
+    expect_lt(maxrel(M[, "lhc12"], h$ls), 1e-13, label = lab)
     h <- .mcop_h21(cp, a1, a2)
-    expect_lt(maxabs(M[, "lh21"], h$lu), 1e-13, label = lab)
-    expect_lt(maxabs(M[, "lhc21"], h$ls), 1e-13, label = lab)
-    expect_lt(maxabs(M[, "logc"], .mcop_logc(cp, a1, a2)), 1e-12, label = lab)
+    expect_lt(maxrel(M[, "lh21"], h$lu), 1e-13, label = lab)
+    expect_lt(maxrel(M[, "lhc21"], h$ls), 1e-13, label = lab)
+    expect_lt(maxrel(M[, "logc"], .mcop_logc(cp, a1, a2)), 1e-12, label = lab)
   }
   # boundary rules of the kernel
   cp <- cop_("clayton", 2, 90)
@@ -270,6 +274,15 @@ test_that("small rectangles away from 0 keep their accuracy (R and C++)", {
   lo2 <- c(0.95, 0.95, 0.95, 0.6, 0.95)
   up2 <- c(0.96, 0.96, 0.96, 0.6 + 1e-3, 0.951)
   A <- function(u) ua_(u)
+  # The same arguments with the normal scores of the compiled code
+  # (qnorm of the smaller tail, src/mathfn.h), for the R reference.
+  Ac <- function(u) {
+    a <- ua_(u)
+    lo <- a$lu < a$ls
+    q <- .mcop_mathfn_cpp(6L, ifelse(lo, a$lu, a$ls), 0)[, 1]
+    a$z <- pmin(pmax(ifelse(lo, q, -q), -37.5), 37.5)
+    a
+  }
   for (cp in cps) {
     # reference: midpoint rule for the integral over the narrow coordinate 1
     # of P(U2 in (lo2, up2] | U1 = u) (relative error of order d1^2)
@@ -282,8 +295,15 @@ test_that("small rectangles away from 0 keep their accuracy (R and C++)", {
     four <- .mcop_C(cp, A(up1), A(up2)) - .mcop_C(cp, A(lo1), A(up2)) -
       .mcop_C(cp, A(up1), A(lo2)) + .mcop_C(cp, A(lo1), A(lo2))
     expect_gt(max(abs(four / ref - 1)), 1e-7)       # the unguarded combination
+    # The compiled code has the same accuracy. It computes the normal scores
+    # of the cell limits itself, and their last bit can differ from R's
+    # qnorm (contraction to fused multiply-adds, C library): one unit in the
+    # last place of z changes a cell of width 1e-9 at u = 0.3 by 3.9e-8.
     lc <- .mcop_logrect_values_cpp(cp, A(lo1), A(up1), A(lo2), A(up2))
-    expect_lt(max(abs(lc - lr)), 1e-12, label = cp$family)
+    expect_lt(max(abs(exp(lc) / ref - 1)), 1e-7, label = cp$family)
+    # With the same normal scores, the compiled code equals the R reference.
+    lrc <- .mcop_logrect(cp, Ac(lo1), Ac(up1), Ac(lo2), Ac(up2))
+    expect_lt(max(abs(lc - lrc)), 1e-12, label = cp$family)
   }
   # cells at the origin or large cells take the four-term combination unchanged
   cp <- cop_("clayton", 2)
