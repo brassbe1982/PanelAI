@@ -1,0 +1,13 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^README\.md$
+^LICENSE\.md$
+^PLUGIN_CONTRACT\.md$
+^\.github$
+^\.gitignore$
+^cran-comments\.md$
+^tests/testthat/_problems$
+^CRAN-SUBMISSION$
+^inst/montecarlo/results/raw$
+^\.git$
+^NEWS-dev\.md$

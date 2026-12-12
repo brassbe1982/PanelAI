@@ -1,0 +1,10 @@
+.Rproj.user
+.Rhistory
+.RData
+*.Rproj
+*.tar.gz
+PanelAI.Rcheck/
+inst/montecarlo/results/raw/
+src/*.o
+src/*.so
+src/*.dll

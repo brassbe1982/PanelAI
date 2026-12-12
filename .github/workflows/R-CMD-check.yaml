@@ -1,0 +1,75 @@
+# R CMD check on Windows, macOS and Linux for R release, devel and oldrel-1.
+# This package directory is the root of the repository
+# https://github.com/brassbe1982/PanelAI.
+#
+# PanelAI has compiled code (C++ through Rcpp, optional OpenMP) and imports
+# stats, utils, splines and Rcpp. The packages in Suggests are used in the
+# tests (each use behind skip_if_not_installed() or requireNamespace()) and,
+# for jsonlite, in a validation script under inst/validation.
+#
+# Eight jobs. macOS with R-devel is left out: lme4 (Suggests) needs Matrix,
+# which must be built from source for R-devel on the macOS runner and fails
+# there.
+#
+# Every job runs the complete test suite (NOT_CRAN = "true"), including the
+# blocks that call testthat::skip_on_cran(). This takes much longer than the
+# tests in CRAN mode (one to two hours of tests in one process on a fast
+# machine), so each job may take up to the six-hour limit of the runners.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+name: R-CMD-check
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+
+    timeout-minutes: 360
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: windows-latest, r: 'release'}
+          - {os: windows-latest, r: 'devel'}
+          - {os: windows-latest, r: 'oldrel-1'}
+          - {os: macos-latest,   r: 'release'}
+          - {os: macos-latest,   r: 'oldrel-1'}
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
+          - {os: ubuntu-latest,  r: 'oldrel-1'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+      NOT_CRAN: "true"
+      _R_CHECK_FORCE_SUGGESTS_: ${{ matrix.config.force-suggests || 'true' }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          http-user-agent: ${{ matrix.config.http-user-agent }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: ${{ matrix.config.deps || '"all"' }}
+          extra-packages: ${{ matrix.config.extra || 'any::rcmdcheck' }}
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual", "--compact-vignettes=gs+qpdf")'

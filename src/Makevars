@@ -1,0 +1,9 @@
+# OpenMP (optional): the parallel regions of
+# src/loglik.cpp call only the package's own thread-safe numerics.
+PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS)
+PKG_LIBS = $(SHLIB_OPENMP_CXXFLAGS)
+
+# Header dependencies of the Model B code (the default rules track the .cpp files only).
+all: $(SHLIB)
+loglik.o: dual.h cop_kernel.h margins.h period.h mathfn.h
+dyncop.o: dual.h cop_kernel.h margins.h period.h mathfn.h

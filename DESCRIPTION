@@ -1,0 +1,44 @@
+Package: PanelAI
+Type: Package
+Title: Generalized Panel Econometrics with Copula Dependence and Endogeneity
+Version: 0.2.0
+Authors@R: c(
+    person("Ibrahim", "Niankara", email = "Ibrahim.niankara@aau.ac.ae",
+           role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0001-7049-0859")),
+    person("BRASS Digital Lab", role = "fnd",
+           comment = "LLC registered in Burkina Faso, RCCM BF-OUA-01-2026-B13-02466; https://brassbe1982-bdlweb.share.connect.posit.cloud/"))
+Description: Estimators for panel data with copula dependence and
+    endogenous regressors. Model A: classical benchmarks (pooled, within,
+    between, first-difference and random-effects estimators, the correlated
+    random effects of Mundlak (1978) <doi:10.2307/1913646>, mean group and
+    the common correlated effects mean group estimator of Pesaran (2006)
+    <doi:10.1111/j.1468-0262.2006.00692.x>), with Hausman and cross-section
+    dependence tests. Model B: multivariate copula panel regression of two
+    or three outcomes of mixed type (Gaussian, probit, ordered probit,
+    Poisson, negative binomial, Tobit) with correlated random effects and a
+    copula for the outcomes of one period, the two-layer structure of the
+    Bayesian model of Gunawan, Carter, Fiebig and Kohn (2017)
+    <doi:10.48550/arXiv.1706.03953>, estimated in two steps or by full
+    maximum likelihood with sandwich inference. Model C: dynamic copula
+    panels that separate state dependence from heterogeneity and serial
+    dependence, with the initial conditions of
+    Wooldridge (2005) <doi:10.1002/jae.770> or of Heckman type. Model D:
+    copula-based endogenous panel regression with a copula control function,
+    which extends Park and Gupta (2012) <doi:10.1287/mksc.1120.0718> to
+    panels with correlated random effects, with tests of exogeneity and of
+    the copula assumption. Simulators with known parameter values are
+    provided for Models B, C and D. The framework builds on Niankara et al.
+    (2025) <doi:10.1109/GCET68529.2025.11450624>.
+URL: https://github.com/brassbe1982/PanelAI
+BugReports: https://github.com/brassbe1982/PanelAI/issues
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: stats, utils, splines, Rcpp
+LinkingTo: Rcpp
+Suggests: testthat (>= 3.0.0), plm, sandwich, numDeriv,
+    mvtnorm, lme4, jsonlite, censReg, ordinal, withr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1
