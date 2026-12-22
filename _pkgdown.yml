@@ -1,4 +1,6 @@
 url: https://brassbe1982.github.io/PanelAI/
+repo:
+  branch: pkgdown
 template:
   bootstrap: 5
 navbar:
