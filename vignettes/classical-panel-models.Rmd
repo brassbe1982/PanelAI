@@ -1,0 +1,84 @@
+---
+title: "Classical panel models (Model A)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Classical panel models (Model A)}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+Model A holds the standard linear panel estimators. One engine, `panel_lm()`,
+fits them all, and each has a wrapper such as `panel_fe()` or `panel_re()`.
+
+```{r}
+library(PanelAI)
+set.seed(42)
+d <- expand.grid(year = 1:6, firm = 1:150)
+effect <- rnorm(150)[d$firm]
+d$x <- 0.5 * effect + rnorm(nrow(d))
+d$y <- 1 + 0.5 * d$x + effect + rnorm(nrow(d))
+```
+
+The true slope is 0.5, and `x` is correlated with the firm effect.
+
+## The estimators side by side
+
+```{r}
+f <- y ~ x
+fits <- list(
+  pooled  = panel_pooled(f, d, id = "firm", time = "year"),
+  within  = panel_fe(f, d, id = "firm", time = "year"),
+  between = panel_between(f, d, id = "firm", time = "year"),
+  fd      = panel_fd(f, d, id = "firm", time = "year"),
+  random  = panel_re(f, d, id = "firm", time = "year"),
+  mundlak = panel_mundlak(f, d, id = "firm", time = "year")
+)
+round(sapply(fits, function(m) coef(m)[["x"]]), 3)
+```
+
+The within and Mundlak slopes are equal. The Mundlak regression adds the firm
+means of `x`, which absorb the correlation with the firm effect.
+
+## Clustered standard errors
+
+`"conventional"` is the default variance. Use a clustered one whenever serial
+correlation or heteroskedasticity is possible. You can switch after fitting.
+
+```{r}
+summary(fits$mundlak, type = "cluster")
+```
+
+`panel_models()` lists every model with the variance types it accepts.
+
+## Fixed or random effects?
+
+```{r}
+panel_hausman(fits$within, fits$random)
+panel_hausman(f, d, id = "firm", time = "year",
+              method = "regression", vcov = "cluster")
+```
+
+The contrast form compares the two sets of slopes. Its statistic can come with a
+warning, because the difference of the two variances need not be positive in a
+given sample. The second form tests the Mundlak terms. With a clustered variance it remains
+valid under heteroskedasticity and serial correlation.
+
+## Cross-section dependence
+
+A shock common to all entities makes their errors correlated. `panel_cd()`
+computes the Pesaran CD test. In long panels, `panel_ccemg()` allows for common
+factors and for slopes that differ across entities.
+
+```{r}
+set.seed(3)
+long <- expand.grid(t = 1:30, id = 1:20)
+shock <- rnorm(30)[long$t]
+long$x <- rnorm(nrow(long)) + 0.5 * shock
+long$y <- 1 + long$x + shock + rnorm(nrow(long))
+panel_cd(panel_fe(y ~ x, long, id = "id", time = "t"))
+panel_ccemg(y ~ x, long, id = "id", time = "t")
+```

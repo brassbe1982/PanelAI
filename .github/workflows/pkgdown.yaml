@@ -1,0 +1,48 @@
+# Builds the package website and publishes it to the gh-pages branch.
+# The website files live on the branch `pkgdown`, so that `main` stays exactly
+# as submitted to CRAN. After a change to the package on `main`, merge `main`
+# into `pkgdown` to update the site.
+# GitHub Pages serves the branch gh-pages (Settings > Pages > Deploy from branch).
+on:
+  push:
+    branches: [pkgdown]
+
+name: pkgdown
+
+permissions: read-all
+
+jobs:
+  pkgdown:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pkgdown
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgdown, local::.
+          needs: website
+
+      - name: Build site
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        shell: Rscript {0}
+
+      - name: Deploy to GitHub pages
+        uses: JamesIves/github-pages-deploy-action@v4.5.0
+        with:
+          clean: false
+          branch: gh-pages
+          folder: docs
+          git-config-name: Ibrahim Niankara
+          git-config-email: Ibrahim.niankara@aau.ac.ae

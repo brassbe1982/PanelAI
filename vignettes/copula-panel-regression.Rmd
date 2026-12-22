@@ -1,0 +1,83 @@
+---
+title: "Joint outcomes of mixed type (Model B)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Joint outcomes of mixed type (Model B)}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+`panel_mcopula()` fits two or three panel outcomes together. Each can be
+Gaussian, probit, ordered probit, Poisson, negative binomial or Tobit. The
+outcomes are linked in two layers:
+
+- **across periods**, by entity random effects that are correlated between
+  outcomes;
+- **within a period**, by a copula.
+
+```{r}
+library(PanelAI)
+d <- panel_mcopula_sim(N = 200, T = 3, margins = c("gaussian", "probit"),
+                       copula = "clayton", seed = 1)
+head(d)
+```
+
+Here `y1` is continuous and `y2` is binary.
+
+## Fit
+
+The default method, `"ifm"`, estimates each margin first and the dependence
+second. `method = "ml"` maximises the full likelihood and takes longer.
+
+```{r}
+fit <- panel_mcopula(cbind(y1, y2) ~ x1 + x2, d, id = "id", time = "time",
+                     margins = c("gaussian", "probit"), copula = "clayton",
+                     n_starts = c(margin = 1, dep = 2))
+summary(fit)
+```
+
+The example uses few starting points to run quickly. Keep the defaults for
+research. The `mean.` rows are the entity means of the regressors (the Mundlak
+terms).
+
+The simulator's true values, for comparison:
+
+```{r}
+truth <- panel_mcopula_truth(c("gaussian", "probit"), copula = "clayton")
+round(cbind(truth = truth$natural, estimate = coef(fit, scale = "natural")), 2)
+```
+
+## How strongly do the outcomes move together?
+
+```{r}
+dependence(fit)
+```
+
+`re_corr` is the correlation of the random effects. `tau`, `lambda_L` and
+`lambda_U` describe the period copula: Kendall's tau, and dependence in the
+lower and upper tails. They refer to the latent copula, not to the Kendall's
+tau of the observed outcomes.
+
+## Effects and joint probabilities
+
+```{r}
+ape(fit, outcome = "y2", variable = "x1")
+joint_prob(fit, list(y1 = ev_gt(1), y2 = ev_eq(1)))
+joint_prob(fit, list(y1 = ev_gt(1)), given = list(y2 = ev_eq(1)), se = FALSE)
+```
+
+The last two lines give the average probability that `y1` exceeds 1 and `y2`
+equals 1, and the average probability that `y1` exceeds 1 given that `y2`
+equals 1. `joint_pe()` gives the partial effect of a regressor on such a
+probability.
+
+## Choosing the copula
+
+`copula` can be `"independence"`, `"gaussian"`, `"t"`, `"clayton"`, `"gumbel"`
+or `"frank"`, and Clayton and Gumbel copulas can be rotated. Fits of the same
+data can be compared with `AIC()`. `quad_check()` checks that the numerical
+integration is accurate enough.

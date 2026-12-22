@@ -1,0 +1,41 @@
+url: https://brassbe1982.github.io/PanelAI/
+template:
+  bootstrap: 5
+navbar:
+  structure:
+    left: [intro, reference, articles, news, course]
+  components:
+    course:
+      text: Course
+      href: https://brassbe1982.github.io/panelai-course/
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - classical-panel-models
+  - copula-panel-regression
+  - dynamic-copula-panels
+  - endogenous-regressors
+reference:
+- title: Panel data
+  desc: Declare, check and transform a panel.
+  contents: [panel_data, is_panel_data, panel_transform]
+- title: "Model A: classical benchmarks"
+  desc: Pooled, within, between, first-difference, random-effects, Mundlak and mean group estimators, with specification tests.
+  contents: [panel_lm, panel_models, panel_hausman, panel_cd]
+- title: "Model B: multivariate copula panel regression"
+  desc: Two or three outcomes of mixed type with correlated random effects and a period copula.
+  contents: [panel_mcopula, ape, joint_prob, mcop_events, dependence, profile_nu, quad_check]
+- title: "Model C: dynamic copula panels"
+  desc: State dependence, heterogeneity and serial dependence.
+  contents: [panel_dyncop, asd, persistence, transition]
+- title: "Model D: copula-based endogenous panel regression"
+  desc: One endogenous regressor, handled by a copula control function.
+  contents: [panel_cfcop, first_stage, exog_test, cf_test, cf_diagnostics, cf_ape]
+- title: Simulators
+  desc: Draw panels with known parameter values.
+  contents: [panel_mcopula_sim, panel_mcopula_truth, panel_dyncop_truth, panel_cfcop_sim, panel_cfcop_truth]
+- title: Methods for fitted models
+  contents: [panelai_fit, panelai_mcopula-methods, panelai_dyncopula-methods, panelai_cfcopula-methods]
+- title: Package
+  contents: [PanelAI-package]

@@ -11,3 +11,7 @@
 ^inst/montecarlo/results/raw$
 ^\.git$
 ^NEWS-dev\.md$
+^_pkgdown\.yml$
+^pkgdown$
+^docs$
+^vignettes$

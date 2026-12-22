@@ -1,0 +1,64 @@
+---
+title: "Getting started with PanelAI"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with PanelAI}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+PanelAI fits four families of panel data models with one interface: a formula,
+a data frame, and the names of the entity and time variables.
+
+```{r}
+library(PanelAI)
+```
+
+## Declare a panel
+
+`panel_data()` sorts the rows, checks that each entity and period occurs once,
+and records the panel structure. You can also skip this step and pass `id` and
+`time` to each function.
+
+```{r}
+set.seed(1)
+firms <- expand.grid(year = 2019:2024, firm = 1:100)
+effect <- rnorm(100)[firms$firm]
+firms$x <- 0.5 * effect + rnorm(nrow(firms))
+firms$y <- 1 + 0.5 * firms$x + effect + rnorm(nrow(firms))
+
+p <- panel_data(firms, id = "firm", time = "year")
+p
+```
+
+The true effect of `x` is 0.5, and `x` is correlated with the firm effect.
+
+## Fit and compare
+
+Pooled least squares ignores the firm effect. The within estimator removes it.
+
+```{r}
+coef(panel_pooled(y ~ x, p))
+fe <- panel_fe(y ~ x, p, vcov = "cluster")
+summary(fe)
+```
+
+## Choose a model
+
+| Your problem | Function | Guide |
+|---|---|---|
+| One continuous outcome, standard estimators | `panel_lm()` and its wrappers | [Classical panel models](classical-panel-models.html) |
+| Two or three related outcomes, possibly of different types | `panel_mcopula()` | [Joint outcomes](copula-panel-regression.html) |
+| An outcome that depends on its own past | `panel_dyncop()` | [Dynamic panels](dynamic-copula-panels.html) |
+| A continuous regressor that is endogenous | `panel_cfcop()` | [Endogenous regressors](endogenous-regressors.html) |
+
+Models B, C and D come with simulators that draw panels with known parameter
+values. The guides use them, so every chunk can be run as is and compared with
+the truth.
+
+The course [Generalized Panel Econometrics with R](https://brassbe1982.github.io/panelai-course/)
+teaches these methods week by week.

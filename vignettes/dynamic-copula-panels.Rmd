@@ -1,0 +1,68 @@
+---
+title: "Dynamic panels and persistence (Model C)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Dynamic panels and persistence (Model C)}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+People who were employed last year tend to be employed this year. There are
+three possible reasons:
+
+- **state dependence**: being employed changes the chance of employment later;
+- **heterogeneity**: some people are always more likely to be employed;
+- **serial dependence**: shocks last for more than one period.
+
+`panel_dyncop()` models all three: a lagged outcome, a correlated random
+effect, and a copula that links the shocks of consecutive periods.
+
+```{r}
+library(PanelAI)
+d <- panel_dyncop_sim(N = 300, T = 3, margin = "probit", seed = 1)
+head(d)
+```
+
+## Fit
+
+```{r}
+fit <- panel_dyncop(y ~ x, d, id = "id", time = "time", margin = "probit",
+                    n_starts = 1)
+summary(fit)
+```
+
+The example uses one starting point to run quickly. Keep the default for
+research. The first wave enters through the initial conditions of Wooldridge
+(2005), the default; `initial = "heckman"` is available for other margins.
+
+## Three waves or four?
+
+With three waves, heterogeneity and serial dependence cannot be told apart in
+this model. Only their total is identified. The function then reports that
+total (`split = "total"`), and it separates the two (`split = "full"`) only
+when enough entities have four or more waves. The section "Identification and
+split" of `?panel_dyncop` gives the rule.
+
+## State dependence
+
+`asd()` returns the average state dependence: for a binary outcome, the average
+change in the probability when the previous outcome moves from 0 to 1.
+
+```{r}
+asd(fit)
+```
+
+## Where does persistence come from?
+
+`persistence()` divides the observed persistence between state dependence and
+the rest. `transition()` compares the structural transition probabilities with
+the observed ones, which also contain heterogeneity and serial dependence.
+
+```{r}
+persistence(fit, se = FALSE)
+transition(fit)
+```

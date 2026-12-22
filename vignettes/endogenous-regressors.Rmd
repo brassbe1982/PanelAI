@@ -1,0 +1,82 @@
+---
+title: "Endogenous regressors (Model D)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Endogenous regressors (Model D)}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+A regressor is endogenous when it is correlated with the shocks to the outcome.
+The within estimator does not remove this correlation if it varies over time.
+`panel_cfcop()` adds a copula control function: it takes the within residual of
+the regressor, turns it into ranks, and links it to the outcome shock.
+
+```{r}
+library(PanelAI)
+d <- panel_cfcop_sim(N = 400, T = 3, margins = "gaussian", rho_x = 0.5,
+                     e_dist = "exponential", seed = 1)
+head(d)
+```
+
+The true effect of `x` on `y1` is 0.5. The variable `q` is an instrument. The
+within estimate is biased upwards:
+
+```{r}
+coef(panel_fe(y1 ~ x + z, d, id = "id", time = "time"))
+```
+
+## Fit
+
+```{r}
+fit <- panel_cfcop(y1 ~ x + z, d, id = "id", time = "time", endog = "x",
+                   instruments = "q", margins = "gaussian",
+                   vcov = "analytic", n_starts = c(margin = 1),
+                   control = list(diag_R = 49))
+summary(fit)
+```
+
+The analytic variance accounts for the estimated first stage and for the ranks.
+
+## Is the regressor endogenous?
+
+```{r}
+exog_test(fit)
+```
+
+## Is the copula correction strong enough?
+
+Without an instrument, the correction relies only on the regressor's
+within-entity variation not being normal. `cf_diagnostics()` measures this and
+warns when the number of effective rows is too small.
+
+```{r}
+cf_diagnostics(fit, R = 49)
+```
+
+The warning matters here. In this sample the non-normality alone is too weak,
+so the estimate above relies on the instrument. A fit without `instruments`
+would be a sensitivity analysis only.
+
+## Four estimators
+
+| Call | Identified by |
+|---|---|
+| `instruments = NULL` | non-normality only |
+| `instruments = "q"` | the exclusion of the instrument and non-normality |
+| `instruments = "q", flexible_control = TRUE` | the exclusion of the instrument |
+| `instruments = "q", include_instruments = TRUE` | non-normality only; the instrument also enters the outcome |
+
+The last one gives a test of the exclusion restriction, `cf_test()`. The
+diagnostic does not detect a failure of the copula assumption itself, so
+compare the estimators before you rely on one.
+
+## Average partial effect
+
+```{r}
+ape(fit, "y1", "x")
+```
